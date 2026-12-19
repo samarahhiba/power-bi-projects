@@ -1,0 +1,46 @@
+table DimZone
+	lineageTag: d81bc3b5-ba57-5148-8a24-aba4d5371215
+
+	column zone_id
+		dataType: int64
+		lineageTag: d9ce59f9-b506-5743-a896-05b2a294892a
+		summarizeBy: none
+		sourceColumn: zone_id
+		isKey
+
+	column zone_name
+		dataType: string
+		lineageTag: a38e3173-d0d1-5461-abd9-89a459823b4f
+		summarizeBy: none
+		sourceColumn: zone_name
+
+	column borough
+		dataType: string
+		lineageTag: 52dd39ae-56e8-55a4-977f-15fc47882a80
+		summarizeBy: none
+		sourceColumn: borough
+
+	column latitude
+		dataType: double
+		lineageTag: 857487f0-c86f-599f-8897-3092fb4baf89
+		summarizeBy: none
+		sourceColumn: latitude
+		dataCategory: Latitude
+
+	column longitude
+		dataType: double
+		lineageTag: 34a5e0ac-609b-5faf-8f1d-686fafac5102
+		summarizeBy: none
+		sourceColumn: longitude
+		dataCategory: Longitude
+
+	partition DimZone = m
+		mode: directQuery
+		source =
+			let
+				Source = PostgreSQL.Database("localhost:5432", "taxi"),
+				Navigation = Source{[Schema="public", Item="dim_zone"]}[Data]
+			in
+				Navigation
+
+	annotation PBI_ResultType = Table

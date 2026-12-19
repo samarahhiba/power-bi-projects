@@ -1,0 +1,34 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+
+# Local database/data artifacts
+*.sql.gz
+*.dump
+*.backup
+*.parquet
+*.csv
+!data/**/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Power BI local caches/machine settings
+*.pbix.lock
+*.pbi/
+*.pbit
+.cache/
+Settings.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,69 @@
+name: taxi-realtime
+x-stream: &stream
+  build: .
+  environment:
+    DATABASE_URL: postgresql://taxi_admin:taxi_admin_demo@postgres:5432/taxi
+    KAFKA_BOOTSTRAP: broker:9092
+    SOURCE: ${SOURCE:-demo}
+    RATE: ${RATE:-10}
+    PARQUET_PATH: /data/yellow.parquet
+  volumes:
+    - ./data:/data:ro
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: taxi
+      POSTGRES_USER: taxi_admin
+      POSTGRES_PASSWORD: taxi_admin_demo
+      TZ: UTC
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U taxi_admin -d taxi"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  stream-direct:
+    <<: *stream
+    command: ["python","stream.py","direct"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  broker:
+    image: apache/kafka:3.9.1
+    profiles: ["kafka"]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+  kafka-producer:
+    <<: *stream
+    profiles: ["kafka"]
+    command: ["python","stream.py","produce"]
+    depends_on: ["broker"]
+  kafka-consumer:
+    <<: *stream
+    profiles: ["kafka"]
+    command: ["python","stream.py","consume"]
+    depends_on:
+      broker:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+volumes:
+  pgdata:

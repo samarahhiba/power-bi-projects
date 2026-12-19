@@ -1,0 +1,12 @@
+// Rolling windows use PostgreSQL receipt time (UTC).
+Trips (60m) = COUNTROWS(FactTripsLive)
+Trips (1m) = COALESCE(SUM(FactTripsLive[last_1m]), 0)
+Trips (5m) = COALESCE(SUM(FactTripsLive[last_5m]), 0)
+Revenue (5m) = COALESCE(CALCULATE(SUM(FactTripsLive[total_amount]), FactTripsLive[last_5m] = 1), 0)
+Average Distance (mi) = AVERAGE(FactTripsLive[trip_distance])
+Average Fare = AVERAGE(FactTripsLive[total_amount])
+Alerts (5m) = COALESCE(CALCULATE(SUM(FactTripsLive[is_anomaly]), FactTripsLive[last_5m] = 1), 0)
+Alerts (60m) = SUM(FactTripsLive[is_anomaly])
+Alert Rate (60m) = DIVIDE(SUM(FactTripsLive[is_anomaly]), [Trips (60m)])
+Seconds Since Latest Event = MIN(FactTripsLive[age_seconds])
+Average Ingestion Latency (ms) = AVERAGE(FactTripsLive[ingestion_latency_ms])

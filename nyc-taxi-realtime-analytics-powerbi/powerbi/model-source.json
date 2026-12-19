@@ -1,0 +1,7 @@
+{
+  "schema": "codex.powerbi.dataSourceConfig.v1",
+  "sources": [
+    {"name":"fact_trips_live","connectorKind":"PostgreSQL database","connection":"localhost:5432; database=taxi; schema=public; object=fact_trips_live","mode":"DirectQuery","columns":["event_id","emitted_at_utc","received_at_utc","event_minute_utc","original_pickup","source","pickup_zone_id","dropoff_zone_id","passenger_count","trip_distance","total_amount","is_anomaly","anomaly_reason","last_1m","last_5m","age_seconds","ingestion_latency_ms"]},
+    {"name":"dim_zone","connectorKind":"PostgreSQL database","connection":"localhost:5432; database=taxi; schema=public; object=dim_zone","mode":"DirectQuery","columns":["zone_id","zone_name","borough","latitude","longitude"]}
+  ]
+}

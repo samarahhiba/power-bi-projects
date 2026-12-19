@@ -1,0 +1,14 @@
+{
+  "name": "NYC Taxi | Operations",
+  "dataColors": [
+    "#167D89",
+    "#F1C53A",
+    "#4B7BEC",
+    "#E06A59",
+    "#90AF8B",
+    "#AF8DE3"
+  ],
+  "background": "#F2F5F8",
+  "foreground": "#172B43",
+  "tableAccent": "#167D89"
+}
