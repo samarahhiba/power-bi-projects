@@ -1,0 +1,190 @@
+table FactTripsLive
+	lineageTag: 606428b7-2a85-52f8-bb57-19d22359459e
+
+	/// Number of deduplicated records received in the previous 60 minutes; subject to report filters.
+	measure 'Trips (60m)' = COUNTROWS(FactTripsLive)
+		formatString: #,##0
+		lineageTag: 594291e0-44d7-5cc3-83c9-a624fa9a4e72
+
+	/// Trips received during the previous 60 seconds.
+	measure 'Trips (1m)' = COALESCE(SUM(FactTripsLive[last_1m]), 0)
+		formatString: #,##0
+		lineageTag: fad0911e-5f39-5a59-984a-7da0d9b67dbf
+
+	/// Trips received during the previous five minutes.
+	measure 'Trips (5m)' = COALESCE(SUM(FactTripsLive[last_5m]), 0)
+		formatString: #,##0
+		lineageTag: cfd7ba12-5b18-5e03-9406-f21c5b9a43d4
+
+	/// Recorded nonnegative total trip charges received in five minutes; not net taxi operator revenue.
+	measure 'Revenue (5m)' = COALESCE(CALCULATE(SUM(FactTripsLive[total_amount]), FactTripsLive[last_5m] = 1), 0)
+		formatString: $#,##0.00
+		lineageTag: a6ad4c14-ff56-5cc3-8dac-f171e67fef14
+
+	/// Average recorded trip distance, miles.
+	measure 'Average Distance (mi)' = AVERAGE(FactTripsLive[trip_distance])
+		formatString: 0.00
+		lineageTag: 2d087c7f-92b3-528c-bf6c-5afc8af6f464
+
+	/// Average recorded trip total, USD.
+	measure 'Average Fare' = AVERAGE(FactTripsLive[total_amount])
+		formatString: $#,##0.00
+		lineageTag: a9cf0a44-ffeb-519c-9c55-b6dacb827301
+
+	/// Trip rule flags in the previous five minutes; not confirmed fraud.
+	measure 'Alerts (5m)' = COALESCE(CALCULATE(SUM(FactTripsLive[is_anomaly]), FactTripsLive[last_5m] = 1), 0)
+		formatString: #,##0
+		lineageTag: 385068db-3a31-5640-96c3-12f3886f9f84
+
+	/// Number of flagged trips within the rolling hour.
+	measure 'Alerts (60m)' = SUM(FactTripsLive[is_anomaly])
+		formatString: #,##0
+		lineageTag: 11bc08da-0a83-56f9-8575-f04fae4bd448
+
+	/// Flagged trips divided by included trips over sixty minutes. Blank for no trips.
+	measure 'Alert Rate (60m)' = DIVIDE(SUM(FactTripsLive[is_anomaly]), [Trips (60m)])
+		formatString: 0.0%
+		lineageTag: f1b4b425-3339-5f99-a589-fa3b6d51f319
+
+	/// Seconds since most recent database receipt, or blank when there is no event in the window.
+	measure 'Seconds Since Latest Event' = MIN(FactTripsLive[age_seconds])
+		formatString: 0.0
+		lineageTag: 46821af5-3b0d-5498-8800-62f7136f2b47
+
+	/// Mean receipt time minus emission time, milliseconds; not report display latency.
+	measure 'Average Ingestion Latency (ms)' = AVERAGE(FactTripsLive[ingestion_latency_ms])
+		formatString: 0.0
+		lineageTag: 956a2fdb-e2cb-5cb2-b874-1448e03c7c12
+
+	column event_id
+		dataType: string
+		isKey
+		lineageTag: 34a4b9f5-348c-5954-9a9a-62d347249792
+		summarizeBy: none
+		sourceColumn: event_id
+
+	column emitted_at_utc
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm:ss
+		lineageTag: 5f508e38-fd9a-5517-8d82-a7443f864c63
+		summarizeBy: none
+		sourceColumn: emitted_at_utc
+
+	column received_at_utc
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm:ss
+		lineageTag: 9b39a214-52e0-571c-8d24-e2a42359424f
+		summarizeBy: none
+		sourceColumn: received_at_utc
+
+	column event_minute_utc
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm:ss
+		lineageTag: 96e875cb-e950-590a-b29a-21897afc5ed8
+		summarizeBy: none
+		sourceColumn: event_minute_utc
+
+	column original_pickup
+		dataType: string
+		lineageTag: 3c84995e-6411-5bf8-a307-7d68f2d1ce3a
+		summarizeBy: none
+		sourceColumn: original_pickup
+
+	column source
+		dataType: string
+		lineageTag: 8d52ffc8-acb8-57ee-a873-247b879bc35b
+		summarizeBy: none
+		sourceColumn: source
+
+	column pickup_zone_id
+		dataType: int64
+		lineageTag: 95ba7db2-c09b-5855-a0cd-7b3e48dedf81
+		summarizeBy: none
+		sourceColumn: pickup_zone_id
+
+	column dropoff_zone_id
+		dataType: int64
+		lineageTag: 17735e24-a159-5b7e-b50b-220fcfe1e34f
+		summarizeBy: none
+		sourceColumn: dropoff_zone_id
+
+	column passenger_count
+		dataType: int64
+		lineageTag: af219bc4-f001-59cd-8659-ad3f067ad755
+		summarizeBy: none
+		sourceColumn: passenger_count
+
+	column trip_distance
+		dataType: double
+		formatString: 0.00
+		sourceProviderType: decimal
+		lineageTag: 829b7b18-ae73-5fea-adfb-5ea67ecf978a
+		summarizeBy: sum
+		sourceColumn: trip_distance
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_amount
+		dataType: double
+		formatString: $#,##0.00
+		sourceProviderType: decimal
+		lineageTag: 608ac4aa-3dc7-5ebe-8415-d41475fafd39
+		summarizeBy: sum
+		sourceColumn: total_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_anomaly
+		dataType: int64
+		isHidden
+		lineageTag: f0fed773-05bd-5053-bd5a-a0a325b7f88a
+		summarizeBy: none
+		sourceColumn: is_anomaly
+
+	column anomaly_reason
+		dataType: string
+		lineageTag: 578bcef1-8f95-50f7-88a2-3f47f13a825d
+		summarizeBy: none
+		sourceColumn: anomaly_reason
+
+	column last_1m
+		dataType: int64
+		isHidden
+		lineageTag: b4f93b72-549d-52a8-b562-26bcaee7499d
+		summarizeBy: none
+		sourceColumn: last_1m
+
+	column last_5m
+		dataType: int64
+		isHidden
+		lineageTag: ab8ba2b0-abeb-5f33-aff2-60680ebbae3a
+		summarizeBy: none
+		sourceColumn: last_5m
+
+	column age_seconds
+		dataType: double
+		isHidden
+		formatString: 0.00
+		lineageTag: 9b7bbcd5-b070-5130-b7f0-3a07ca5ab7af
+		summarizeBy: none
+		sourceColumn: age_seconds
+
+	column ingestion_latency_ms
+		dataType: double
+		isHidden
+		formatString: 0.00
+		lineageTag: fb75e904-941b-57a7-a533-4b152918e820
+		summarizeBy: none
+		sourceColumn: ingestion_latency_ms
+
+	partition FactTripsLive = m
+		mode: directQuery
+		source =
+				let
+					Source = PostgreSQL.Database("localhost:5432", "taxi"),
+					Navigation = Source{[Schema="public", Item="fact_trips_live"]}[Data]
+				in
+					Navigation
+
+	annotation PBI_ResultType = Table
+
