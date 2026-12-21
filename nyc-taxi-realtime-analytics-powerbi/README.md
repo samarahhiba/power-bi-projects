@@ -21,6 +21,7 @@ flowchart LR
 ```
 
 ## Dashboard previews
+- [Power BI walkthrough video](videos/NYC_Taxi_Power_BI_Walkthrough.mp4)
 - [Live Operations](screenshots/Live_Operations.png)
 - [Quality & Alerts](screenshots/Quality_and_Alerts.png)
 - [Walkthrough PDF](reports/NYC_Taxi_Real_Time_Analytics.pdf)
