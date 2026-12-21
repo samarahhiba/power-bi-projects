@@ -1,40 +1,88 @@
 # Validation and limitations
 
-- Local Python tests passed: normalization, invalid distances/fare handling, zone keys, anomaly rules,
-  timestamps, batch sizes, and actual Parquet decoding using a three-row fabricated fixture.
-- Compose YAML parses. It was not executed in this environment because Docker is not installed.
-- SQL tested in a PostgreSQL-compatible WASM database engine: 40 inserted events plus 20 repeated
-  IDs resulted in 40 unique trips. Changing one receipt time to 3 minutes ago and another to
-  61 minutes ago returned 39 recent trips, 38 in the one-minute window and 39 in the five-minute
-  window. Diagnostic SQL queries ran. The report account could SELECT but not DELETE trip rows.
-  The database-name-only GRANT was adapted to the WASM engine's default test DB.
-- TCP PostgreSQL + psycopg integration, Kafka broker/producer/consumer runtime, and actual Desktop
-  DirectQuery and page refresh have not been exercised here. Follow the PDF acceptance steps.
-- Power BI model, measures, connector declaration and visual plan are drafts; no fabricated PBIX or PBIP.
-  The plugin wizard script cannot execute here because PowerShell is absent. To run it in an environment
-  that includes the plugin script and PowerShell, supply model-source.json to
-  New-PowerBIModelWizard.ps1 using -ProjectName TaxiRealTime -DataSourceConfigPath and -Initialize.
-  Review and replace its generic source/measure drafts using the exact schema and DAX in this folder.
-  Create and save a PBIP in Power BI Desktop before applying any reviewed drafts.
-- No actual live NYC observations are claimed. Demo data are synthetic; official historical mode replays
-  user-supplied records, not original event timing or real-time traffic. Rule flags are heuristics, not fraud labels.
+## Repository audit status
 
-## Dashboard completion kit — added evidence
+The [included PBIP](report/NYC%20Taxi%20Real-Time%20Analytics.pbip), Report, and SemanticModel are
+stored together, and the PBIP's Report reference and the Report's dataset reference resolve to
+sibling project directories in this repository.
 
-- This version adds the reviewed-source drafts under powerbi/draft, including 2 DirectQuery
-  tables, 11 measures, the active pickup-zone relationship, 2 PBIR pages and 21 native visual
-  containers (cards, charts, table, slicers and text).
-- New local checks: schema-column and DAX measure references resolve against the generated model;
-  every visual is inside its page and no visual rectangles overlap; page metadata and interaction
-  IDs resolve; installer dry-run does not write, apply backs up the original blank definitions,
-  and a second attempt refuses a now-nonempty project. These are structural tests, not a
-  Power BI engine or schema parser.
-- Current run: 8 passing tests, 1 skipped Parquet test (pyarrow not installed here).
-- Still needed: user-created blank PBIP with PBIR/TMDL; explicit review/application; PostgreSQL
-  credentials; theme import; enabling 5-second Automatic Page Refresh on both pages; review in
-  Windows Desktop, SQL/KPI comparisons and stop/restart test. PowerShell is not installed here,
-  so the plugin's Model Wizard and Unified Review PowerShell scripts could not be executed.
-- Original pipeline transport and SQL remain intact. Synthetic demo generation now exercises all three outlier reason categories at the same approximate combined flag injection rate (3.5%). The original report guidance
-  above referred to an earlier version with no report draft. No actual PBIP or PBIX is included.
+- Compose YAML parses successfully.
+- The Python automated test suite was run successfully: 8 tests passed and 1 Parquet replay test
+  skipped because `pyarrow` was not installed in that test process.
+- Docker Compose was available and the `postgres` and `stream-direct` services were built and
+  started successfully. At default settings, the stream emitted `Committed 10 events` batches
+  and PostgreSQL rolling counts increased.
+- No Power BI Desktop validation has occurred in this environment. Desktop rendering,
+  connector/Npgsql behavior, credential prompts, DirectQuery, automatic page refresh, and
+  `.pbip` opening are therefore not claimed.
 
-Current local test suite: 9 total, 8 pass, 1 skipped (missing pyarrow).
+## Automated tests
+
+From this project directory:
+
+```powershell
+python -m unittest discover -s tests
+docker compose config
+```
+
+Current tests cover synthetic demo rule categories, stream normalization/invalid handling,
+replay fixture behavior, zone keys, and draft integrity/installer behavior. The replay test
+requires `pyarrow` and is skipped if the dependency is absent.
+
+The project [requirements.txt](requirements.txt) declares `psycopg`, `pyarrow`, and
+`kafka-python`. Docker builds/install them for the container. Optional local replay tests need
+the same dependencies installed in the local Python environment.
+
+## What has been exercised
+
+The available environment exercised:
+
+- Docker image build and Compose startup for PostgreSQL and direct streaming;
+- PostgreSQL initialization and rolling `fact_trips_live` counts;
+- stream commit output;
+- Compose configuration parsing;
+- Python unit tests.
+
+This audit did not exercise Power BI Desktop. Kafka runtime, Windows PostgreSQL/Npgsql
+integration, and published-service refresh behavior may require additional local validation.
+
+## Structural checks
+
+Power BI draft tests cover JSON/PBIR parsing, model and measure references, visual bounds,
+interaction/page metadata, installer backup behavior, and nonempty-target refusal. These are
+structural checks, not a Power BI engine/schema conformance guarantee.
+
+The finalized project should not be described as Desktop-validated solely because these tests
+pass. An operator should open the `.pbip` in a supported Windows Desktop release and report
+the exact observed connection/render/refresh result.
+
+## Security and credential limitations
+
+The Compose stack exposes PostgreSQL only on loopback. `taxi_admin` / `taxi_admin_demo` is an
+administrative local credential. `taxi_reader` / `taxi_read_demo` is intended for report access
+and is granted `SELECT` on `dim_zone` and `fact_trips_live` only. These are local demonstration
+credentials, not production secrets.
+
+## Data limitations
+
+No live NYC observations are claimed. Demo records are synthetic. Optional TLC replay requires
+a user-supplied TLC Yellow Taxi parquet file and is file-order replay, not reconstruction of
+original trip timing or live traffic. Zone labels and heuristics are approximate; anomaly flags
+are quality-rule indicators, not fraud labels.
+
+## Windows Desktop acceptance checklist
+
+Until each item has been run and observed, mark it manually:
+
+- [ ] `.pbip` opens with the included Report/SemanticModel siblings.
+- [ ] PostgreSQL/Npgsql source resolves and `taxi_reader` authenticates.
+- [ ] `FactTripsLive` and `DimZone` are DirectQuery.
+- [ ] The `pickup_zone_id`/`zone_id` relationship is active many-to-one/single-direction.
+- [ ] Both pages load without missing visual/model fields.
+- [ ] 5-second automatic page refresh is enabled if supported and allowed.
+- [ ] SQL rolling counts and Desktop values are compared while streaming.
+- [ ] A stop/restart check shows counts drain and resume.
+
+Record Desktop version, OS, connector/provider version, and any errors with the acceptance
+result. No claim of a successful PBIP open or live dashboard update should be made from this
+repository audit alone.

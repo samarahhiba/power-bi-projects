@@ -60,3 +60,51 @@ retailnow-sales-analytics-powerbi/
 └── screenshots/
     └── Dashboard_Preview.png
 ```
+
+## Standalone reproduction
+
+### Windows prerequisites
+
+- Windows 10/11.
+- A Power BI Desktop release that can open and refresh this PBIX.
+- The data source or sources used by the saved model. These are not supplied as a standalone
+  workbook, CSV, database export, or data dictionary in this repository.
+- Network/database credentials only where the saved model prompts for them.
+
+### Open the completed project
+
+1. Copy or download `RetailNow_Dashboard.pbix` and open it in Power BI Desktop.
+2. Review the ribbon for model-refresh or source-credential prompts. Do not publish or
+   overwrite the report until the expected source is identified.
+3. If Desktop shows a missing/changed source, inspect **Transform data > Data source settings**
+   and do not substitute unrelated data; refreshes are reproducible only against the RetailNow
+   source schema and fields used by the model.
+4. After refreshing, compare visuals and KPI values against [Final Dashboard.pdf](reports/Final%20Dashboard.pdf)
+   and [Dashboard_Preview.png](screenshots/Dashboard_Preview.png).
+
+Power BI Desktop/PBIX refresh and rendering have not been validated by this repository audit
+unless explicitly tested on the target Windows environment. Record the Desktop version and
+source/credential errors when reproducing.
+
+### Data source requirements
+
+The repository includes no original RetailNow source files or source connection manifest. An
+exact from-source rebuild therefore cannot be independently reproduced from this README alone.
+To reconstruct or refresh from source, the owner/user must supply the original case-study
+dataset and data dictionary or a faithful export containing at least:
+
+- store identity and region;
+- retail sales/revenue and units data;
+- date/period fields;
+- target revenue or target tables;
+- product/category fields used by filters;
+- the store/product keys needed to join fact and target/dimension data.
+
+The expected source field names and business grain must be verified against the saved model;
+column renaming or a substitute dataset can change measures and totals. The repository's reported
+results describe the original case-study/dashboard, not a guarantee that any replacement CSV or
+workbook will reproduce them.
+
+If the original source is unavailable, the included PBIX is still viewable as a completed
+artifact where supported by Desktop, but an exact standalone refresh or rebuild is not possible
+from the files currently committed here.

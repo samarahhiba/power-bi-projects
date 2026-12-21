@@ -1,127 +1,141 @@
-# NYC Taxi — Real-Time Analytics | Desktop completion kit
+# NYC Taxi — Real-Time Analytics
 
-## What has been built
+## Default workflow: open the included PBIP
 
-The existing event ingestion stack is preserved; synthetic outlier injection now demonstrates all three quality-rule categories. Added a two-page, editable Power BI report
-draft (PBIR), two DirectQuery TMDL table definitions, pickup-zone relationship, 11 DAX measures,
-theme, and safe installer for a **blank project created in Power BI Desktop**. The installer
-is dry-run by default, refuses nonempty projects and backs up original definitions before
-applying. No Fabric trial, cloud account or paid capacity is needed for this local lab.
+The finalized, source-controlled Power BI project is under [report/](report/). Keep these
+sibling artifacts together:
 
-- **Live Operations:** trips in the last minute, recorded charges and flags over five minutes,
-  seconds since latest receipt, trip arrivals by UTC minute, average distance by party size,
-  ranked pickup zones and pickup borough distribution.
-- **Quality & Alerts:** alert fraction, mean ingestion latency, 5-minute flags, freshness,
-  time-series of rule flags, reasons and detailed flagged-trip record table.
-- **Model:** FactTripsLive (one unique event, previous 60 minutes) and DimZone (one zone),
-  active single-direction many-to-one lookup from fact pickup_zone_id to zone_id.
-  Both partitions are DirectQuery using PostgreSQL.Database. Event source defaults to demo;
-  use the synchronized source slicer to choose either demo or tlc_replay.
+- [report/NYC Taxi Real-Time Analytics.pbip](report/NYC%20Taxi%20Real-Time%20Analytics.pbip)
+- [report/NYC Taxi Real-Time Analytics.Report/](report/NYC%20Taxi%20Real-Time%20Analytics.Report/)
+- [report/NYC Taxi Real-Time Analytics.SemanticModel/](report/NYC%20Taxi%20Real-Time%20Analytics.SemanticModel/)
 
-## Step 1 — Start the local live source
+Open the `.pbip` in Windows Power BI Desktop. The project is the default starting point; the
+draft under `powerbi/draft/` is retained only for an optional rebuild.
 
-Open PowerShell in the extracted project directory:
+## Windows prerequisites
+
+- Windows 10/11.
+- Docker Desktop with Linux containers and Docker Compose enabled.
+- A supported 64-bit Windows Power BI Desktop release capable of opening PBIP/TMDL/PBIR projects.
+  Enable the relevant project/TMDL/PBIR preview options if your Desktop release requires them.
+- PostgreSQL/Power Query Npgsql connector support for the Windows architecture used by Desktop.
+- Git and, for optional local Python tests, Python 3.12+.
+
+Power BI Desktop and Docker Desktop require a Windows host for the documented workflow. This
+repository does not establish that the included PBIP opens, renders, connects, or refreshes
+without Desktop validation. No Power BI Desktop validation is claimed until performed by the
+operator in their Windows environment.
+
+## 1. Start the local stream
+
+From PowerShell in this project directory:
 
 ```powershell
 docker compose up --build -d postgres stream-direct
 docker compose ps
-docker compose exec postgres psql -U taxi_admin -d taxi -c "SELECT source, count(*), sum(last_1m), sum(last_5m) FROM fact_trips_live GROUP BY source;"
 ```
 
-Wait until at least a handful of trips appear. Docker Desktop must be running.
-If the pipeline was previously created, the original PostgreSQL volume remains compatible.
-Do not delete it. On first startup, Docker may fetch the image/package dependencies.
+Wait for `postgres` to become healthy and `stream-direct` to run. Stream output should contain
+lines like `Committed 10 events` at the default 10 events/sec. The demo may take a few seconds
+to appear after startup.
 
-## Step 2 — Create the empty Desktop project (one time)
-
-1. In Power BI Desktop (Windows), start a NEW blank report.
-2. Use **File > Save As > Power BI Project (*.pbip)**. Save in its own new folder, e.g.
-   `report\NYC Taxi Real-Time Analytics.pbip` beneath this extracted kit. If necessary,
-   enable Power BI Project and TMDL/PBIR options under File > Options and settings > Options >
-   Preview features, then restart Desktop. Recent versions default to enhanced PBIR.
-3. Confirm the project directory has a `.Report\definition\pages` folder and a
-   `.SemanticModel\definition\model.tmdl` file. Do not use a PBIX or a report with existing data.
-4. Close Power BI Desktop so it does not overwrite external source edits.
-
-## Step 3 — Apply the reviewed model and report draft
-
-Open the `powerbi/draft/` folders and review model source, relationships, and page definitions.
-From the project's original extraction root, run a dry-run first. Requires Python 3 on
-Windows (no third-party Python packages for this installer).
+Check rolling database output:
 
 ```powershell
-py -3 powerbi\apply_dashboard.py ".\report\NYC Taxi Real-Time Analytics.pbip"
+docker compose exec postgres psql -U taxi_admin -d taxi -c "SELECT source, count(*) AS total, sum(last_1m) AS last_1m, sum(last_5m) AS last_5m FROM fact_trips_live GROUP BY source;"
 ```
 
-If the dry-run reports the intended empty project and the correct report/semantic-model directories,
-explicitly apply the prepared files:
+The default `demo` source should produce increasing totals and approximately 10 events/sec
+while running (short startup, scheduling, and warm-up intervals affect exact values).
+
+## 2. Open and connect the existing PBIP
+
+1. Open `report\NYC Taxi Real-Time Analytics.pbip` in Power BI Desktop.
+2. If credentials are requested, use **Database** authentication for server
+   `127.0.0.1:5432`, database `taxi`.
+3. Use the read-only local account `taxi_reader` with local demo password `taxi_read_demo`.
+   `taxi_reader` is granted `SELECT` only on `dim_zone` and `fact_trips_live`; it cannot be used
+   for pipeline administration or trip-row deletion.
+4. The `taxi_admin` / `taxi_admin_demo` account is for Compose, schema initialization, and
+   pipeline administration—not for normal report access. Both passwords are local development
+   demonstration credentials, not secrets; do not reuse or expose them in production.
+5. Accept an unencrypted connection only for this known loopback source. Configure the same
+   host/database/user settings in Power Query/Data source settings if Desktop prompts again.
+6. In Model view, confirm `FactTripsLive` and `DimZone` are DirectQuery, and that the active
+   `pickup_zone_id` to `zone_id` relationship is many-to-one/single-direction.
+
+Power BI Desktop may require the matching Npgsql PostgreSQL provider. If the included project
+cannot resolve or opens with missing sources, record the exact Desktop/connector error rather
+than assuming the project is valid.
+
+## 3. Configure and verify updates
+
+Import [powerbi/taxi-theme.json](powerbi/taxi-theme.json) if desired. On each report page, open
+page formatting and enable Automatic page refresh at a fixed interval of 5 seconds if supported
+by your Desktop mode and version. Save after configuration.
+
+Do not rely on visual appearance alone: compare the report with SQL and observe a running
+producer.
 
 ```powershell
-py -3 powerbi\apply_dashboard.py ".\report\NYC Taxi Real-Time Analytics.pbip" --apply
+docker compose exec postgres psql -U taxi_admin -d taxi -c "SELECT source, sum(last_1m) AS trips_1m, sum(last_5m) AS trips_5m, max(age_seconds) AS max_age_s FROM fact_trips_live GROUP BY source;"
 ```
 
-If you saved elsewhere, replace the quoted path. The script reports a timestamped backup folder.
-Never point it at a valuable existing report. If Desktop rejects the externally authored draft,
-close Desktop and restore the backup's ReportDefinition contents into the existing report
-definition folder and ModelDefinition contents into the semantic model definition folder.
-Do not delete the source database.
+With the default stream running, verify:
 
-## Step 4 — Connect and turn on refresh
+- the stream log continues to show committed batches;
+- SQL totals and recent-window counts change or remain consistent with elapsed time;
+- report cards/table values refresh after the configured interval;
+- the latest receipt/freshness indicator advances while the source is running;
+- stopping and restarting the stream has the expected drain/restart behavior.
 
-Open the Desktop-created .pbip again. If prompted, configure a **Database** credential for
-PostgreSQL `localhost:5432`, database `taxi`:
+To test stop/restart:
 
-- Local read-only login: `taxi_reader`
-- Local demo password: `taxi_read_demo` (not appropriate for production)
+```powershell
+docker compose stop stream-direct
+docker compose exec postgres psql -U taxi_admin -d taxi -c "SELECT source, sum(last_1m) AS trips_1m, sum(last_5m) AS trips_5m, max(age_seconds) AS max_age_s FROM fact_trips_live GROUP BY source;"
+docker compose up -d postgres stream-direct
+```
 
-In File > Options and settings > Data source settings, edit credentials if the source is listed
-but not authorized. Accept an unencrypted connection only for this known local loopback source.
-If needed, use Transform Data or Refresh to resolve the local connector credentials, then verify
-both tables are in DirectQuery storage mode in Model view. Confirm the pickup-zone relationship
-is 1:* and single-direction.
+After stopping, window counts should drain and freshness/age should rise. Restarting should
+resume commits and eventually increase recent-window counts again. Network, query, and Desktop
+refresh timings may make the exact visual change interval non-immediate.
 
-In View > Themes > Browse for themes, choose `powerbi/taxi-theme.json`.
+## Optional: rebuild from drafts
 
-**On both pages:** deselect visuals, open Format page, set Page refresh = On, Fixed interval =
-5 seconds. Save. This is intentionally a Desktop setting rather than an unverified refresh
-property in the draft. Actual visual updates depend on how long queries take.
+The reviewed draft and installer are optional and should not replace the included PBIP in the
+normal workflow.
 
-## Step 5 — Verify genuine near-real-time operation
+1. Create and save a blank PBIP in Power BI Desktop.
+2. Review [powerbi/draft/](powerbi/draft/) and close Desktop.
+3. Run the installer dry run:
 
-- Select demo in Event source. With the stream at 10 trips/sec, the 1-minute count should approach
-  roughly 600 after warmup, and freshness should remain low. Compare the values with SQL:
-  Read-only query (do not rerun the database initialization script):
-  ```powershell
-  docker compose exec postgres psql -U taxi_admin -d taxi -c "SELECT source, sum(last_1m) AS trips_1m, sum(last_5m) AS trips_5m, sum(total_amount) FILTER (WHERE last_5m=1) AS charges_5m, sum(is_anomaly) FILTER (WHERE last_5m=1) AS flags_5m, min(age_seconds) AS freshness_s FROM fact_trips_live GROUP BY source;"
-  ```
-- On Quality & Alerts, check that every listed event is flagged, with most recent receipt first.
-- Stop the producer, **not the database**, with `docker compose stop stream-direct`. Freshness
-  should rise and trip counts should drain. Restart: `docker compose up -d postgres stream-direct`.
-- Confirm the two source selectors stay synchronized. On replay, select tlc_replay; never interpret
-  historical replay as today's street demand.
-- Run Power BI Performance Analyzer; if refresh queries exceed five seconds, increase the interval
-  or reduce the number of visuals. Check that the 60-minute charts use plain UTC datetime, not a date
-  hierarchy, and that the pickup-zone chart is Top 8 by trip count.
+   ```powershell
+   py -3 powerbi\apply_dashboard.py ".\path\to\blank.pbip"
+   ```
 
-The previews folder contains illustrative layouts rendered from deterministic synthetic events (not screenshots of Power BI and not live NYC data).
+4. Apply only after the dry run points to an intended blank project:
 
-## Evidence and release gate
+   ```powershell
+   py -3 powerbi\apply_dashboard.py ".\path\to\blank.pbip" --apply
+   ```
 
-Local structure and automated tests passed; no Windows Power BI Desktop, Docker engine or live
-PostgreSQL connection is available in the build environment. PBIR JSON parses and field bindings,
-page geometry, backup, and nonempty-target refusal are tested locally. The official PBIR schema
-references are embedded in each source file; full schema and Desktop execution are still required.
-The report is a **draft, not a verified .pbix**. No refresh or publishing was performed.
+The installer requires Python 3 and creates timestamped backups. It refuses nonempty targets.
+Never point it at a valuable existing report.
 
-If the Power BI plugin is installed in your Windows work environment, run its
-`Invoke-PowerBIUnifiedReview.ps1 -Path "<Desktop project folder>"` after applying and reopening
-the report, and inspect offline and live results before treating it as final.
+## Optional TLC replay
 
-See [README.md](README.md) for historical replay, zone lookup, Kafka, and stopping the stack.
-See [VALIDATION.md](VALIDATION.md) for test coverage and limitations.
+Replay requires an externally obtained Yellow Taxi parquet file and is not needed for the demo.
+Place the file at `data\yellow.parquet`, then:
 
-Microsoft references:
-- https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report
-- https://learn.microsoft.com/en-us/analysis-services/tmdl/tmdl-overview
-- https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-automatic-page-refresh
-- https://learn.microsoft.com/en-us/power-query/connectors/postgresql
+```powershell
+docker compose stop stream-direct
+$env:SOURCE="replay"
+$env:RATE="20"
+docker compose up --build -d postgres stream-direct
+```
+
+Replay is file-order streaming, not reconstruction of original trip timing or a claim of live
+NYC activity.
+
+See [README.md](README.md), [VALIDATION.md](VALIDATION.md), and [data/README.md](data/README.md).
