@@ -79,6 +79,10 @@ power-bi-projects/
     │   └── draft/
     │       ├── report/pages/
     │       └── model/
+    ├── report/
+    │   ├── NYC Taxi Real-Time Analytics.pbip
+    │   ├── NYC Taxi Real-Time Analytics.Report/
+    │   └── NYC Taxi Real-Time Analytics.SemanticModel/
     ├── reports/
     │   └── NYC_Taxi_Real_Time_Analytics.pdf
     └── screenshots/
@@ -88,7 +92,7 @@ power-bi-projects/
 
 ## Power BI artifact status
 
-The repository includes Power BI draft report/model sources. It does not currently contain a ready, validated PBIP, `.Report/`, or `.SemanticModel/` project. The attached ready project must be added together under `nyc-taxi-realtime-analytics-powerbi/report/` and preserved with internal relative references before the README can document it as available. No missing dashboard or result is represented as present.
+The ready, source-controlled Power BI project is under [nyc-taxi-realtime-analytics-powerbi/report](nyc-taxi-realtime-analytics-powerbi/report/): `NYC Taxi Real-Time Analytics.pbip`, `NYC Taxi Real-Time Analytics.Report/`, and `NYC Taxi Real-Time Analytics.SemanticModel/` remain together so their relative references are preserved. Power BI Desktop visual rendering, DirectQuery connectivity, credentials, and automatic refresh still require Windows/manual verification.
 
 ## Troubleshooting
 

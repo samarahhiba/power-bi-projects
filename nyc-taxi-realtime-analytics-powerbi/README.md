@@ -70,11 +70,11 @@ The Compose configuration exposes PostgreSQL on `127.0.0.1:5432` only:
 These credentials are local demonstration credentials. They are not secrets and must not be reused or exposed in production. Power BI's PostgreSQL connector may require the Npgsql provider and a Windows-compatible 32/64-bit match.
 
 ## Power BI DirectQuery setup
-The repository includes reviewed draft report/model sources under `powerbi/draft/` and an installer in `powerbi/apply_dashboard.py`. It does not contain a ready, validated `.pbip`/`.Report/`/`.SemanticModel/` project unless those artifacts are supplied separately.
+The ready source-controlled project is in [report/](report/) and keeps `NYC Taxi Real-Time Analytics.pbip`, `NYC Taxi Real-Time Analytics.Report/`, and `NYC Taxi Real-Time Analytics.SemanticModel/` together. Reviewed draft sources and the installer remain under `powerbi/draft/` and `powerbi/apply_dashboard.py` for reference/rebuild workflows.
 
-1. Open Power BI Desktop and create/save an empty local PBIP project.
-2. Close Desktop and run `python powerbi/apply_dashboard.py --pbip "C:\path\to\NYC Taxi Real-Time Analytics.pbip" --apply`.
-3. Reopen the PBIP and connect the PostgreSQL tables/views using DirectQuery.
+1. Open [report/NYC Taxi Real-Time Analytics.pbip](report/NYC%20Taxi%20Real-Time%20Analytics.pbip) in Windows Power BI Desktop.
+2. Confirm the Report artifact and SemanticModel sibling resolve relative to the `.pbip`.
+3. Connect the PostgreSQL tables/views using DirectQuery.
 4. Use read-only local credentials for development.
 5. Import `powerbi/taxi-theme.json` if desired.
 6. Enable 5-second automatic page refresh for both report pages under page settings.
@@ -138,4 +138,4 @@ See [VALIDATION.md](VALIDATION.md) for validation notes.
 - Future work: secrets/configuration management, production-grade Kafka, schema migrations, observability, official zone geometry, and CI/CD.
 
 ## Repository/Power BI status
-The completion kit provides draft/report source under `powerbi/draft/`, but not a ready `.pbip` project. Any attached or downloaded ready PBIP/Report/SemanticModel artifacts must be placed together under `report/` and validated before documenting them as available.
+The ready PBIP, Report, and SemanticModel artifacts are stored together under [report/](report/), with the reviewed draft sources retained under `powerbi/draft/`. Desktop rendering, DirectQuery credentials, refresh behavior, and final report validation remain manual Windows checks.
